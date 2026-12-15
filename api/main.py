@@ -24,6 +24,7 @@ from api.routes import (
     overrides,
     portfolio,
     profile,
+    recommend,
     roadmap,
     security,
     sql_console,
@@ -97,6 +98,7 @@ app.include_router(career.router)
 app.include_router(career.public_router)
 app.include_router(institution.router)
 app.include_router(security.router)
+app.include_router(recommend.router)
 
 
 @app.get("/api/health")
