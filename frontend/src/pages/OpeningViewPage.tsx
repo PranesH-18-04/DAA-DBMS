@@ -38,6 +38,7 @@ export function OpeningViewPage({
   const [openings, setOpenings] = useState<OpeningSummary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(initialOpeningId);
   const [detail, setDetail] = useState<OpeningDetailResponse | null>(null);
+  const [shortlist, setShortlist] = useState<Awaited<ReturnType<typeof api.getOpeningShortlist>> | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,9 +85,14 @@ export function OpeningViewPage({
   useEffect(() => {
     if (selectedId === null) return;
     setLoadingDetail(true);
-    void api
-      .getOpeningDetail(selectedId, algorithm)
-      .then((res) => setDetail(res))
+    void Promise.all([
+      api.getOpeningDetail(selectedId, algorithm),
+      api.getOpeningShortlist(selectedId),
+    ])
+      .then(([res, sl]) => {
+        setDetail(res);
+        setShortlist(sl);
+      })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load opening detail."))
       .finally(() => setLoadingDetail(false));
   }, [selectedId, algorithm]);
@@ -437,6 +443,76 @@ export function OpeningViewPage({
                   </div>
                 )}
               </Card>
+
+              {shortlist && (
+                <Card className="overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-5 py-3.5 dark:border-zinc-800">
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-indigo-500" />
+                      <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                        Company Shortlist — All Eligible Students ({shortlist.total})
+                      </h3>
+                    </div>
+                    <Badge tone="indigo">0.35 Course + 0.30 Project + 0.25 Domain + 0.10 CGPA</Badge>
+                  </div>
+                  {shortlist.shortlist.length === 0 ? (
+                    <div className="p-6">
+                      <EmptyState
+                        title="No eligible candidates"
+                        description="No students currently satisfy the CGPA, backlog, and branch cutoffs for this opening."
+                      />
+                    </div>
+                  ) : (
+                    <div className="max-h-[420px] overflow-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="sticky top-0 bg-zinc-50 text-[11px] font-medium text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                          <tr>
+                            <th className="px-4 py-2.5">Rank</th>
+                            <th className="px-4 py-2.5">Student</th>
+                            <th className="px-4 py-2.5">Branch</th>
+                            <th className="px-4 py-2.5 text-right">CGPA</th>
+                            <th className="px-4 py-2.5 text-right">Courses</th>
+                            <th className="px-4 py-2.5 text-right">Projects</th>
+                            <th className="px-4 py-2.5 text-right">Domain</th>
+                            <th className="px-4 py-2.5 text-right">Match Score</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
+                          {shortlist.shortlist.map((cand, idx) => (
+                            <tr
+                              key={cand.student_id}
+                              onClick={() => onSelectStudent(cand.student_id)}
+                              className="cursor-pointer transition hover:bg-zinc-50 dark:hover:bg-zinc-900/50"
+                            >
+                              <td className="px-4 py-2.5 font-mono text-zinc-500">#{idx + 1}</td>
+                              <td className="px-4 py-2.5">
+                                <div className="flex items-center gap-2">
+                                  <StudentAvatar name={cand.name} studentId={cand.student_id} size="xs" />
+                                  <div>
+                                    <div className="font-semibold text-zinc-950 dark:text-zinc-100">{cand.name}</div>
+                                    <div className="font-mono text-[10px] text-zinc-500">{cand.roll_no}</div>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="px-4 py-2.5"><Badge tone="slate">{cand.branch}</Badge></td>
+                              <td className="px-4 py-2.5 text-right font-mono tabular-nums">{cand.cgpa.toFixed(2)}</td>
+                              <td className="px-4 py-2.5 text-right font-mono tabular-nums">{Math.round(cand.breakdown.course_skill * 100)}%</td>
+                              <td className="px-4 py-2.5 text-right font-mono tabular-nums">{Math.round(cand.breakdown.project * 100)}%</td>
+                              <td className="px-4 py-2.5 text-right font-mono tabular-nums">
+                                {Math.round(cand.breakdown.domain * 100)}%
+                                {cand.is_related_domain && <span className="ml-1 text-[10px] text-amber-500">(rel)</span>}
+                              </td>
+                              <td className="px-4 py-2.5 text-right font-mono font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">
+                                {cand.score_pct}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Card>
+              )}
             </>
           )}
         </div>

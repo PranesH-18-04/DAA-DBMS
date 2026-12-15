@@ -1303,4 +1303,113 @@ export const api = {
 
   markAllNotificationsRead: () =>
     request<{ status: string }>("/api/career/notifications/read-all", { method: "POST" }),
+
+  getStudentRecommendations: (studentId: number, kind?: CategoryKind) => {
+    const q = kind ? `?kind=${encodeURIComponent(kind)}` : "";
+    return request<{
+      student: { student_id: number; roll_no: string; name: string; branch: string; cgpa: number; backlogs: number };
+      total: number;
+      recommendations: {
+        opening_id: number;
+        org_name: string;
+        kind: CategoryKind;
+        title: string | null;
+        domain: string | null;
+        logo_url?: string | null;
+        brand_color?: string | null;
+        package_display?: string | null;
+        location?: string | null;
+        capacity: number;
+        min_cgpa: number;
+        max_backlogs: number;
+        score: number;
+        score_pct: number;
+        is_related_domain: boolean;
+        flag: string | null;
+        matched_domains: string[];
+        breakdown: { course_skill: number; project: number; domain: number; cgpa: number };
+        weights: { course_skill: number; project: number; domain: number; cgpa: number };
+      }[];
+    }>(`/api/recommend/student/${studentId}${q}`);
+  },
+
+  getOpeningShortlist: (openingId: number) =>
+    request<{
+      opening: { opening_id: number; org_name: string; kind: CategoryKind; title: string | null; capacity: number };
+      total: number;
+      shortlist: {
+        student_id: number;
+        roll_no: string;
+        name: string;
+        branch: string;
+        cgpa: number;
+        backlogs: number;
+        score: number;
+        score_pct: number;
+        is_related_domain: boolean;
+        flag: string | null;
+        matched_domains: string[];
+        breakdown: { course_skill: number; project: number; domain: number; cgpa: number };
+      }[];
+    }>(`/api/recommend/opening/${openingId}`),
+
+  getStudentFeedback: (studentId: number, openingId?: number | null) => {
+    const q = openingId != null ? `?opening_id=${openingId}` : "";
+    return request<{
+      student: { student_id: number; roll_no: string; name: string; branch: string; cgpa: number; backlogs: number };
+      target_opening: {
+        opening_id: number;
+        org_name: string;
+        kind: CategoryKind;
+        title: string | null;
+        package_display?: string | null;
+        location?: string | null;
+        min_cgpa: number;
+        max_backlogs: number;
+      };
+      eligible: boolean;
+      missing_skills: {
+        skill_id: number;
+        skill_name: string;
+        min_score: number;
+        current_score: number;
+        has_skill: boolean;
+        has_project: boolean;
+        reason: string;
+      }[];
+      weak_courses: {
+        low_grade_courses: {
+          course_id: number;
+          course_name: string;
+          grade: number;
+          target_grade: number;
+          skill_name: string;
+        }[];
+        courses_to_take: {
+          course_id: number;
+          course_name: string;
+          builds_skill: string;
+        }[];
+      };
+      project_suggestions: { skill_name: string; idea: string }[];
+      eligibility_gaps: {
+        cgpa_gap: number;
+        backlog_gap: number;
+        branch_allowed: boolean;
+        student_cgpa: number;
+        min_cgpa: number;
+        student_backlogs: number;
+        max_backlogs: number;
+        student_branch: string;
+      };
+      related_roles: { domain: string; from_interest: string; relation_weight: number }[];
+      score_uplift: {
+        current_score: number;
+        projected_score: number;
+        estimated_gain: number;
+        breakdown_current: { course_skill: number; project: number; domain: number; cgpa: number };
+        breakdown_projected: { course_skill: number; project: number; domain: number; cgpa: number };
+      };
+    }>(`/api/feedback/student/${studentId}${q}`);
+  },
 };

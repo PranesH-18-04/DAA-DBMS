@@ -34,6 +34,7 @@ export type PageId =
   | "data-studio"
   | "ai-hub"
   | "students"
+  | "student-feedback"
   | "openings"
   | "sql-console"
   | "overrides"
@@ -57,6 +58,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "career", label: "Career Hub", hint: "Resume ATS, skill gaps and HR chat", icon: GraduationCap, section: "Workspace" },
   { id: "ai-hub", label: "AI & Intelligence", hint: "Pipeline bottleneck intelligence, RAG vector DB, and placement advisor", icon: Bot, section: "Workspace" },
   { id: "students", label: "Student View", hint: "Student eligibility, preferences, and seat outcomes", icon: GraduationCap, section: "Directory" },
+  { id: "student-feedback", label: "Student Feedback", hint: "Recommended openings, score breakdown, and skill gap coaching", icon: UserCheck, section: "Directory" },
   { id: "openings", label: "Opening View", hint: "Company and project openings with score-ranked applicants", icon: Briefcase, section: "Directory" },
   { id: "sql-console", label: "SQL Console", hint: "Read-only SQL console and 10 prepared report queries", icon: Terminal, section: "Administration" },
   { id: "overrides", label: "Manual Override", hint: "Reassign seats under SQLite capacity triggers", icon: SlidersHorizontal, section: "Administration" },

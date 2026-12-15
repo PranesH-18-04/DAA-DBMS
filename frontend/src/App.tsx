@@ -15,6 +15,7 @@ const DataStudioPage = lazy(() => import("./pages/DataStudioPage").then((m) => (
 const AiIntelligencePage = lazy(() => import("./pages/AiIntelligencePage").then((m) => ({ default: m.AiIntelligencePage })));
 const CareerPage = lazy(() => import("./pages/CareerPage").then((m) => ({ default: m.CareerPage })));
 const StudentViewPage = lazy(() => import("./pages/StudentViewPage").then((m) => ({ default: m.StudentViewPage })));
+const StudentFeedbackPage = lazy(() => import("./pages/StudentFeedbackPage").then((m) => ({ default: m.StudentFeedbackPage })));
 const OpeningViewPage = lazy(() => import("./pages/OpeningViewPage").then((m) => ({ default: m.OpeningViewPage })));
 const SqlConsolePage = lazy(() => import("./pages/SqlConsolePage").then((m) => ({ default: m.SqlConsolePage })));
 const ManualOverridePage = lazy(() => import("./pages/ManualOverridePage").then((m) => ({ default: m.ManualOverridePage })));
@@ -24,7 +25,7 @@ const ExportPage = lazy(() => import("./pages/ExportPage").then((m) => ({ defaul
 
 const VALID_PAGES: ReadonlySet<string> = new Set([
   "dashboard", "career", "matching-lab", "compare", "data-studio", "ai-hub",
-  "students", "openings", "sql-console", "overrides", "security", "admin-roles", "export",
+  "students", "student-feedback", "openings", "sql-console", "overrides", "security", "admin-roles", "export",
 ]);
 
 function readInitialPage(): PageId {
@@ -160,6 +161,12 @@ function AppShell() {
                 initialStudentId={selectedStudentId}
                 institution={institutionData?.institution}
                 availableBranches={institutionData?.stats.branches}
+              />
+            )}
+            {page === "student-feedback" && (
+              <StudentFeedbackPage
+                category={category}
+                initialStudentId={selectedStudentId}
               />
             )}
             {page === "openings" && (
