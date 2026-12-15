@@ -70,7 +70,7 @@ def test_all_views_and_ten_report_queries_execute_cleanly(tmp_path: Path):
             assert len(rows) > 0, f"Expected non-empty view {view}"
 
         queries = load_report_queries()
-        assert len(queries) == 10
+        assert len(queries) == 13
         for q in queries:
             res = conn.execute(q["sql"]).fetchall()
             assert len(res) > 0, f"Expected non-empty result for {q['id']}: {q['title']}"

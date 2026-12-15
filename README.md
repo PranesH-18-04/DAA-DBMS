@@ -152,7 +152,7 @@ In **Data Studio**, users can also:
 
 ## Database Design (3NF Schema & ER Diagram)
 
-Tables normalized to **3NF**: `student`, `skill`, `student_skill`, `opening`, `opening_skill`, `opening_branch`, `preference`, `algo_run`, `allocation`, `data_quality_log`.
+Tables normalized to **3NF**: `student`, `skill`, `student_skill`, `course`, `course_skill`, `student_course`, `project`, `project_skill`, `domain`, `related_domain`, `student_interest`, `opening`, `opening_skill`, `opening_branch`, `opening_domain`, `preference`, `algo_run`, `allocation`, `data_quality_log`.
 
 ```mermaid
 erDiagram
@@ -174,6 +174,42 @@ erDiagram
         int student_id PK,FK
         int skill_id PK,FK
     }
+    COURSE {
+        int course_id PK
+        text course_name UK
+    }
+    COURSE_SKILL {
+        int course_id PK,FK
+        int skill_id PK,FK
+    }
+    STUDENT_COURSE {
+        int student_id PK,FK
+        int course_id PK,FK
+        real grade
+    }
+    PROJECT {
+        int project_id PK
+        int student_id FK
+        text title
+        text tech_used
+    }
+    PROJECT_SKILL {
+        int project_id PK,FK
+        int skill_id PK,FK
+    }
+    DOMAIN {
+        int domain_id PK
+        text domain_name UK
+    }
+    RELATED_DOMAIN {
+        int domain_id PK,FK
+        int related_domain_id PK,FK
+        real relation_weight
+    }
+    STUDENT_INTEREST {
+        int student_id PK,FK
+        int domain_id PK,FK
+    }
     OPENING {
         int opening_id PK
         text org_name
@@ -186,10 +222,16 @@ erDiagram
     OPENING_SKILL {
         int opening_id PK,FK
         int skill_id PK,FK
+        real min_score
+        real importance
     }
     OPENING_BRANCH {
         int opening_id PK,FK
         text branch PK
+    }
+    OPENING_DOMAIN {
+        int opening_id PK,FK
+        int domain_id PK,FK
     }
     PREFERENCE {
         int student_id PK,FK
@@ -225,6 +267,18 @@ erDiagram
 
     STUDENT ||--o{ STUDENT_SKILL : "has"
     SKILL ||--o{ STUDENT_SKILL : "referenced by"
+    STUDENT ||--o{ STUDENT_COURSE : "takes"
+    COURSE ||--o{ STUDENT_COURSE : "graded in"
+    COURSE ||--o{ COURSE_SKILL : "builds"
+    SKILL ||--o{ COURSE_SKILL : "taught by"
+    STUDENT ||--o{ PROJECT : "builds"
+    PROJECT ||--o{ PROJECT_SKILL : "uses"
+    SKILL ||--o{ PROJECT_SKILL : "applied in"
+    STUDENT ||--o{ STUDENT_INTEREST : "interested in"
+    DOMAIN ||--o{ STUDENT_INTEREST : "selected by"
+    DOMAIN ||--o{ RELATED_DOMAIN : "relates to"
+    OPENING ||--o{ OPENING_DOMAIN : "belongs to"
+    DOMAIN ||--o{ OPENING_DOMAIN : "tags"
     OPENING ||--o{ OPENING_SKILL : "requires"
     SKILL ||--o{ OPENING_SKILL : "demanded by"
     OPENING ||--o{ OPENING_BRANCH : "allows"
@@ -235,16 +289,32 @@ erDiagram
     OPENING ||--o{ ALLOCATION : "allocates"
 ```
 
-### SQL Views & 10 Report Queries
-- **Views (`sql/views.sql`)**: `v_edge_raw`, `v_candidate_edges` (`score = 50 * skill_coverage + 5 * cgpa`), `v_latest_algo_run`, `v_allocation_detail`, `v_final_allocation`, `v_opening_fill_rate`, `v_unplaced_students`, `v_branch_placement`, `v_algo_comparison`.
-- **Report Queries (`sql/queries.sql`)**: 10 nested/correlated SQL queries using correlated subqueries (`Q1`), `NOT EXISTS` (`Q2`), nested aggregates (`Q3`), `IN` (`Q5`, `Q6`), subquery in `HAVING` (`Q7`), `EXCEPT` (`Q8`: students placed by max-flow but missed by greedy), and derived tables (`Q9`).
+### Explainable Scoring, Recommendations & Feedback (`core/scoring.py`, `core/feedback.py`, `api/routes/recommend.py`)
+Only eligible students (`cgpa >= min_cgpa`, `backlogs <= max_backlogs`, allowed `branch`) receive a score on `[0, 1]`:
+```
+score = 0.35 * course_skill + 0.30 * project + 0.25 * domain + 0.10 * cgpa_norm
+```
+Weights live in `core/config.py` (`SCORE_WEIGHTS`):
+- `course_skill`: importance-weighted average of normalised course grades (`student_course` + `course_skill`) for each required `opening_skill`.
+- `project`: fraction of required skills covered by the student's `project` / `project_skill` portfolio.
+- `domain`: `1.0` for direct `student_interest` ∩ `opening_domain` match, else max `relation_weight` from `related_domain` (e.g. `Cyber Security -> Network Engineering` = `0.8`), else `0.0`.
+- `cgpa_norm`: `cgpa / 10.0`.
+
+New endpoints:
+- `GET /api/recommend/student/{id}`: ranked eligible openings with per-component breakdown, flagging related-domain matches as `"related domain"`.
+- `GET /api/recommend/opening/{id}`: ranked eligible students with per-component breakdown (Company Shortlist).
+- `GET /api/feedback/student/{id}`: SQL-driven gap detection (`missing_skills`, `weak_courses`, `project_suggestions`, `eligibility_gaps`, `related_roles`, `score_uplift`).
+
+### SQL Views & 13 Report Queries
+- **Views (`sql/views.sql`)**: `v_edge_raw`, `v_candidate_edges` (exposes `course_skill_score`, `project_score`, `domain_score`, `cgpa_score`, `match_score`, and `score`), `v_latest_algo_run`, `v_allocation_detail`, `v_final_allocation`, `v_opening_fill_rate`, `v_unplaced_students`, `v_branch_placement`, `v_algo_comparison`.
+- **Report Queries (`sql/queries.sql`)**: 13 nested/correlated SQL queries using correlated subqueries (`Q1`), `NOT EXISTS` (`Q2`, `Q11`, `Q13`), nested aggregates (`Q3`), `IN` (`Q5`, `Q6`), subquery in `HAVING` (`Q7`), `EXCEPT` (`Q8`), derived tables (`Q9`), and score-ranked recommendations (`Q12`).
 
 ---
 
 ## Algorithms & Complexity (`core/algorithms/`)
 
 Flow network construction: `Source --(1)--> Student --(1)--> Opening --(capacity)--> Sink`.  
-Min-Cost edge weight: `cost = 10 * student_rank + (100 - company_score) // 4`.
+Min-Cost edge weight: `cost = (100 - match_score) * 10 + student_rank` (default `cost_mode="score"`, with legacy `cost_mode="rank"` = `10 * rank + (100 - score)//4` preserved as an option).
 
 | Algorithm | Strategy | Time Complexity | Optimal Cardinality? | Preference / Stability Property |
 |---|---|---|---|---|
@@ -300,9 +370,11 @@ At 3,200 students (19,200 candidate edges), **Dinic finishes in 20.3 ms** — **
 4. **Why Dinic here?**  
    Our network has unit-capacity edges from `S` into students and between students and openings. On unit-capacity bipartite networks, Dinic's blocking-flow phases bound the maximum phase length to `O(√V)`, tightening runtime from `O(V²E)` down to **`O(E · √V)`** (`20.3 ms` for 3,200 students).
 5. **Why Min-Cost Max-Flow?**  
-   Standard max-flow treats every maximum-cardinality matching equally, often yielding poor average preference ranks (`3.84` for DFS Ford-Fulkerson). Assigning edge cost `10·rank + (100 - score)//4` guarantees we pick the **best preference satisfaction among all maximum-cardinality solutions** (`avg_rank 3.23`).
+   Standard max-flow treats every maximum-cardinality matching equally, often yielding poor match quality or preference ranks. Assigning edge cost `(100 - score)·10 + rank` (with legacy `cost_mode="rank"` preserved as an option) guarantees we pick the **highest-quality, best-ranked assignment among all maximum-cardinality solutions**.
 6. **How does the database itself prevent over-allocation?**  
    Both `trg_capacity` (`BEFORE INSERT`) and `trg_capacity_update` (`BEFORE UPDATE`) execute inside SQLite on `allocation`. Even if application code attempts a manual override into a full opening, SQLite raises an `IntegrityError` (`capacity exceeded for opening`) and aborts the transaction.
+7. **How does explainable scoring & student feedback work?**  
+   Only eligible students receive a `0..1` score (`0.35*course_skill + 0.30*project + 0.25*domain + 0.10*cgpa_norm`), with `related_domain` surfacing adjacent roles (e.g., `Cyber Security -> Network Engineering` at `0.8`). Gap detection runs in SQL (`opening_skill` minus `student_skill` / `student_course` grades below `min_score`) to recommend courses, projects, and estimated score uplift.
 
 ---
 

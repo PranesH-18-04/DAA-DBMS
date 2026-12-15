@@ -46,7 +46,7 @@ def test_api_end_to_end_flows():
 
         # 4. SQL Console read-only enforcement + presets
         presets = client.get("/api/sql/presets").json()["queries"]
-        assert len(presets) == 10
+        assert len(presets) == 13
         q8_res = client.post("/api/sql/execute", json={"sql": presets[7]["sql"]})
         assert q8_res.status_code == 200
         assert q8_res.json()["row_count"] > 0

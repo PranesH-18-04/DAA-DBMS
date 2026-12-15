@@ -119,3 +119,46 @@ SELECT issue, COUNT(*) AS occurrences
 FROM data_quality_log
 GROUP BY issue
 ORDER BY occurrences DESC, issue;
+
+-- Q11: Students missing a required skill for a chosen opening (opening_id = 1, NOT EXISTS)
+SELECT s.roll_no, s.name, s.branch, sk.skill_name AS missing_skill
+FROM student s
+JOIN opening_skill os ON os.opening_id = 1
+JOIN skill sk ON sk.skill_id = os.skill_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM student_skill ss
+    WHERE ss.student_id = s.student_id
+      AND ss.skill_id = os.skill_id
+)
+ORDER BY s.roll_no, sk.skill_name
+LIMIT 30;
+
+-- Q12: Openings per student ranked by explainable match score
+SELECT s.roll_no, s.name, o.org_name, o.kind, e.score, e.match_score, e.domain_score
+FROM v_candidate_edges e
+JOIN student s ON s.student_id = e.student_id
+JOIN opening o ON o.opening_id = e.opening_id
+ORDER BY s.student_id, e.match_score DESC
+LIMIT 40;
+
+-- Q13: Students with the largest feedback skill gap against their #1 placement preference
+SELECT s.roll_no,
+       s.name,
+       o.org_name AS target_opening,
+       COUNT(os.skill_id) AS missing_skill_count
+FROM preference p
+JOIN student s ON s.student_id = p.student_id
+JOIN opening o ON o.opening_id = p.opening_id
+JOIN opening_skill os ON os.opening_id = o.opening_id
+WHERE p.rank = 1
+  AND o.kind = 'PLACEMENT'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM student_skill ss
+      WHERE ss.student_id = s.student_id
+        AND ss.skill_id = os.skill_id
+  )
+GROUP BY s.student_id, o.opening_id
+ORDER BY missing_skill_count DESC, s.cgpa ASC
+LIMIT 25;
