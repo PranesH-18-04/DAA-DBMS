@@ -43,12 +43,17 @@ class Instance:
         }
 
 
-def edge_cost(e: Edge) -> int:
-    """Edge cost for Min-Cost Max-Flow: 10*rank + (100 - score)//4.
+def edge_cost(e: Edge, cost_mode: str = "score") -> int:
+    """Edge cost for Min-Cost Max-Flow.
 
-    Student preference rank dominates; company score breaks ties cleanly.
+    cost_mode='score' (default): minimizes (100 - score) * 10 + rank so higher
+    explainable match scores are prioritized and preference rank breaks ties.
+    cost_mode='rank' (legacy option): 10*rank + (100 - score)//4 where student
+    preference rank dominates.
     """
-    return W_STUDENT * e.rank + (100 - e.score) // W_COMPANY_DIV
+    if cost_mode == "rank":
+        return W_STUDENT * e.rank + (100 - e.score) // W_COMPANY_DIV
+    return (100 - e.score) * W_STUDENT + e.rank
 
 
 class FlowNet:
@@ -81,6 +86,7 @@ class FlowNet:
 def build_network(
     inst: Instance,
     with_cost: bool = False,
+    cost_mode: str = "score",
 ) -> tuple[FlowNet, int, int, list[tuple[int, int, int]], dict[int, tuple[str, int]]]:
     """Build S -> student -> opening -> T flow network and return (net, S, T, edge_meta, node_info)."""
     sidx = {sid: 2 + i for i, sid in enumerate(inst.students)}
@@ -97,7 +103,7 @@ def build_network(
 
     meta: list[tuple[int, int, int]] = []
     for e in inst.edges:
-        eid = net.add_edge(sidx[e.sid], oidx[e.oid], 1, edge_cost(e) if with_cost else 0)
+        eid = net.add_edge(sidx[e.sid], oidx[e.oid], 1, edge_cost(e, cost_mode=cost_mode) if with_cost else 0)
         meta.append((eid, e.sid, e.oid))
 
     for oid, idx in oidx.items():

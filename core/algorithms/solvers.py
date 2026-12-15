@@ -299,16 +299,19 @@ def min_cost_max_flow(net: FlowNet, s: int, t: int) -> tuple[int, int]:
 
 
 def greedy(inst: Instance) -> dict[int, int]:
-    """Greedy baseline: sort students by CGPA descending; each picks highest-ranked free opening.
+    """Greedy baseline: sort students by best match score descending (CGPA tie-break); each picks highest-score free opening.
 
-    Time complexity: O(S log S + E), where S = |students|. Not guaranteed optimal.
+    Time complexity: O(S log S + E log E), where S = |students|. Not guaranteed optimal.
     Space complexity: O(S + O).
     """
     remaining = dict(inst.capacity)
     assign: dict[int, int] = {}
-    ordered_students = sorted(inst.students, key=lambda sid: (-inst.by_student[sid][0].cgpa, sid))
+    ordered_students = sorted(
+        inst.students,
+        key=lambda sid: (-max(e.score for e in inst.by_student[sid]), -inst.by_student[sid][0].cgpa, sid),
+    )
     for sid in ordered_students:
-        for edge in inst.by_student[sid]:
+        for edge in sorted(inst.by_student[sid], key=lambda e: (-e.score, e.rank, e.oid)):
             if remaining.get(edge.oid, 0) > 0:
                 remaining[edge.oid] -= 1
                 assign[sid] = edge.oid
