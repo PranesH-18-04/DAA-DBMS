@@ -48,7 +48,65 @@ CREATE TABLE opening (
 CREATE TABLE opening_skill (
     opening_id INTEGER NOT NULL REFERENCES opening(opening_id) ON DELETE CASCADE,
     skill_id   INTEGER NOT NULL REFERENCES skill(skill_id) ON DELETE CASCADE,
+    min_score  REAL    NOT NULL DEFAULT 50.0 CHECK (min_score BETWEEN 0.0 AND 100.0),
+    importance REAL    NOT NULL DEFAULT 1.0 CHECK (importance > 0.0),
     PRIMARY KEY (opening_id, skill_id)
+);
+
+CREATE TABLE course (
+    course_id   INTEGER PRIMARY KEY,
+    course_name TEXT    NOT NULL UNIQUE
+);
+
+CREATE TABLE course_skill (
+    course_id INTEGER NOT NULL REFERENCES course(course_id) ON DELETE CASCADE,
+    skill_id  INTEGER NOT NULL REFERENCES skill(skill_id) ON DELETE CASCADE,
+    PRIMARY KEY (course_id, skill_id)
+);
+
+CREATE TABLE student_course (
+    student_id INTEGER NOT NULL REFERENCES student(student_id) ON DELETE CASCADE,
+    course_id  INTEGER NOT NULL REFERENCES course(course_id) ON DELETE CASCADE,
+    grade      REAL    NOT NULL CHECK (grade BETWEEN 0.0 AND 100.0),
+    PRIMARY KEY (student_id, course_id)
+);
+
+CREATE TABLE project (
+    project_id INTEGER PRIMARY KEY,
+    student_id INTEGER NOT NULL REFERENCES student(student_id) ON DELETE CASCADE,
+    title      TEXT    NOT NULL,
+    tech_used  TEXT    NOT NULL DEFAULT ''
+);
+
+CREATE TABLE project_skill (
+    project_id INTEGER NOT NULL REFERENCES project(project_id) ON DELETE CASCADE,
+    skill_id   INTEGER NOT NULL REFERENCES skill(skill_id) ON DELETE CASCADE,
+    PRIMARY KEY (project_id, skill_id)
+);
+
+CREATE TABLE domain (
+    domain_id   INTEGER PRIMARY KEY,
+    domain_name TEXT    NOT NULL UNIQUE
+);
+
+CREATE TABLE related_domain (
+    domain_id         INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+    related_domain_id INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+    relation_weight   REAL    NOT NULL CHECK (relation_weight BETWEEN 0.0 AND 1.0),
+    CHECK (domain_id != related_domain_id),
+    PRIMARY KEY (domain_id, related_domain_id)
+);
+
+CREATE TABLE student_interest (
+    student_id INTEGER NOT NULL REFERENCES student(student_id) ON DELETE CASCADE,
+    domain_id  INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+    PRIMARY KEY (student_id, domain_id)
+);
+
+CREATE TABLE opening_domain (
+    opening_id INTEGER NOT NULL REFERENCES opening(opening_id) ON DELETE CASCADE,
+    domain_id  INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+    PRIMARY KEY (opening_id, domain_id)
 );
 
 CREATE TABLE opening_branch (

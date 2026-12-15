@@ -28,7 +28,8 @@ WHERE s.cgpa     >= o.min_cgpa
   );
 
 -- Bipartite graph edges = eligible AND preferred (student, opening) pairs with >= 1 matched skill.
--- Company score (0-100) = 50 * skill coverage + 5 * CGPA.
+-- Explainable 0-1 match_score = 0.35*course_skill + 0.30*project + 0.25*domain + 0.10*(cgpa/10),
+-- scaled to 0-100 integer `score` for flow-network edge costs.
 CREATE VIEW v_candidate_edges AS
 SELECT student_id,
        opening_id,
@@ -37,9 +38,83 @@ SELECT student_id,
        cgpa,
        skills_matched,
        skills_required,
-       CAST(ROUND(50.0 * skills_matched / MAX(skills_required, 1) + 5.0 * cgpa) AS INTEGER) AS score
-FROM v_edge_raw
-WHERE skills_matched >= 1;
+       ROUND(course_skill_score, 4) AS course_skill_score,
+       ROUND(project_score, 4) AS project_score,
+       ROUND(domain_score, 4) AS domain_score,
+       ROUND(cgpa_score, 4) AS cgpa_score,
+       ROUND(
+           0.35 * course_skill_score +
+           0.30 * project_score +
+           0.25 * domain_score +
+           0.10 * cgpa_score,
+           4
+       ) AS match_score,
+       CAST(ROUND(100.0 * (
+           0.35 * course_skill_score +
+           0.30 * project_score +
+           0.25 * domain_score +
+           0.10 * cgpa_score
+       )) AS INTEGER) AS score
+FROM (
+    SELECT er.student_id,
+           er.opening_id,
+           er.kind,
+           er.pref_rank,
+           er.cgpa,
+           er.skills_matched,
+           er.skills_required,
+           COALESCE(
+               (SELECT SUM(
+                           os.importance * COALESCE(
+                               (SELECT AVG(sc.grade) / 100.0
+                                  FROM student_course sc
+                                  JOIN course_skill cs ON cs.course_id = sc.course_id
+                                 WHERE sc.student_id = er.student_id
+                                   AND cs.skill_id = os.skill_id),
+                               0.0
+                           )
+                       ) / NULLIF(SUM(os.importance), 0)
+                  FROM opening_skill os
+                 WHERE os.opening_id = er.opening_id),
+               0.0
+           ) AS course_skill_score,
+           COALESCE(
+               (SELECT COUNT(DISTINCT CASE
+                           WHEN EXISTS (
+                               SELECT 1
+                                 FROM project p
+                                 JOIN project_skill ps ON ps.project_id = p.project_id
+                                WHERE p.student_id = er.student_id
+                                  AND ps.skill_id = os.skill_id
+                           ) THEN os.skill_id
+                       END) * 1.0 / NULLIF(COUNT(*), 0)
+                  FROM opening_skill os
+                 WHERE os.opening_id = er.opening_id),
+               0.0
+           ) AS project_score,
+           CASE
+               WHEN EXISTS (
+                   SELECT 1
+                     FROM opening_domain od
+                     JOIN student_interest si ON si.domain_id = od.domain_id
+                    WHERE od.opening_id = er.opening_id
+                      AND si.student_id = er.student_id
+               ) THEN 1.0
+               ELSE COALESCE(
+                   (SELECT MAX(rd.relation_weight)
+                      FROM opening_domain od
+                      JOIN student_interest si ON si.student_id = er.student_id
+                      JOIN related_domain rd
+                        ON (rd.domain_id = si.domain_id AND rd.related_domain_id = od.domain_id)
+                        OR (rd.domain_id = od.domain_id AND rd.related_domain_id = si.domain_id)
+                     WHERE od.opening_id = er.opening_id),
+                   0.0
+               )
+           END AS domain_score,
+           er.cgpa / 10.0 AS cgpa_score
+    FROM v_edge_raw er
+    WHERE er.skills_matched >= 1
+) scored;
 
 -- Latest algo_run per (algorithm, kind) so re-runs never duplicate rows in reporting views.
 CREATE VIEW v_latest_algo_run AS

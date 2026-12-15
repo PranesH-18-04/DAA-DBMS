@@ -171,14 +171,76 @@ def ensure_operational_schema(conn: sqlite3.Connection) -> None:
     )
     conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_log(created_at DESC, audit_id DESC)")
 
+    os_cols = {r["name"] for r in conn.execute("PRAGMA table_info(opening_skill)").fetchall()}
+    if "min_score" not in os_cols:
+        conn.execute("ALTER TABLE opening_skill ADD COLUMN min_score REAL NOT NULL DEFAULT 50.0 CHECK (min_score BETWEEN 0.0 AND 100.0)")
+    if "importance" not in os_cols:
+        conn.execute("ALTER TABLE opening_skill ADD COLUMN importance REAL NOT NULL DEFAULT 1.0 CHECK (importance > 0.0)")
+
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS course (
+            course_id   INTEGER PRIMARY KEY,
+            course_name TEXT    NOT NULL UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS course_skill (
+            course_id INTEGER NOT NULL REFERENCES course(course_id) ON DELETE CASCADE,
+            skill_id  INTEGER NOT NULL REFERENCES skill(skill_id) ON DELETE CASCADE,
+            PRIMARY KEY (course_id, skill_id)
+        );
+        CREATE TABLE IF NOT EXISTS student_course (
+            student_id INTEGER NOT NULL REFERENCES student(student_id) ON DELETE CASCADE,
+            course_id  INTEGER NOT NULL REFERENCES course(course_id) ON DELETE CASCADE,
+            grade      REAL    NOT NULL CHECK (grade BETWEEN 0.0 AND 100.0),
+            PRIMARY KEY (student_id, course_id)
+        );
+        CREATE TABLE IF NOT EXISTS project (
+            project_id INTEGER PRIMARY KEY,
+            student_id INTEGER NOT NULL REFERENCES student(student_id) ON DELETE CASCADE,
+            title      TEXT    NOT NULL,
+            tech_used  TEXT    NOT NULL DEFAULT ''
+        );
+        CREATE TABLE IF NOT EXISTS project_skill (
+            project_id INTEGER NOT NULL REFERENCES project(project_id) ON DELETE CASCADE,
+            skill_id   INTEGER NOT NULL REFERENCES skill(skill_id) ON DELETE CASCADE,
+            PRIMARY KEY (project_id, skill_id)
+        );
+        CREATE TABLE IF NOT EXISTS domain (
+            domain_id   INTEGER PRIMARY KEY,
+            domain_name TEXT    NOT NULL UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS related_domain (
+            domain_id         INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+            related_domain_id INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+            relation_weight   REAL    NOT NULL CHECK (relation_weight BETWEEN 0.0 AND 1.0),
+            CHECK (domain_id != related_domain_id),
+            PRIMARY KEY (domain_id, related_domain_id)
+        );
+        CREATE TABLE IF NOT EXISTS student_interest (
+            student_id INTEGER NOT NULL REFERENCES student(student_id) ON DELETE CASCADE,
+            domain_id  INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+            PRIMARY KEY (student_id, domain_id)
+        );
+        CREATE TABLE IF NOT EXISTS opening_domain (
+            opening_id INTEGER NOT NULL REFERENCES opening(opening_id) ON DELETE CASCADE,
+            domain_id  INTEGER NOT NULL REFERENCES domain(domain_id) ON DELETE CASCADE,
+            PRIMARY KEY (opening_id, domain_id)
+        );
+        """
+    )
+
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(allocation)").fetchall()}
+    v_cols = {r["name"] for r in conn.execute("PRAGMA table_info(v_candidate_edges)").fetchall()}
+    needs_view_rebuild = "match_score" not in v_cols
     if "offer_status" not in cols:
         conn.execute(
             "ALTER TABLE allocation ADD COLUMN offer_status TEXT NOT NULL DEFAULT 'PENDING' "
             "CHECK (offer_status IN ('PENDING', 'ACCEPTED', 'DECLINED', 'HOLD'))"
         )
         conn.execute("ALTER TABLE allocation ADD COLUMN offer_updated_at TEXT")
-        # Rebuild allocation views cleanly so offer_status is exposed
+        needs_view_rebuild = True
+    if needs_view_rebuild:
+        # Rebuild views cleanly so offer_status and match_score are exposed
         for v in (
             "v_algo_comparison",
             "v_branch_placement",
