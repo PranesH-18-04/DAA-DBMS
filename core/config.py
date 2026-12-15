@@ -125,3 +125,69 @@ EXTRA_COLLEGE_BRANCHES: dict[str, list[str]] = {
 }
 
 KINDS: tuple[str, ...] = ("PLACEMENT", "INTERNSHIP", "PROJECT")
+
+# Explainable matching score weights (must sum to 1.0).
+SCORE_WEIGHTS: dict[str, float] = {
+    "course_skill": 0.35,
+    "project": 0.30,
+    "domain": 0.25,
+    "cgpa": 0.10,
+}
+
+# Canonical domains and directed/symmetric relatedness weights (0..1).
+DOMAINS: list[str] = [
+    "Software Engineering",
+    "Data Science & ML",
+    "Cloud & DevOps",
+    "Cyber Security",
+    "Network Engineering",
+    "Embedded & IoT",
+    "VLSI & Hardware",
+    "Web & Full-Stack",
+]
+
+RELATED_DOMAINS: list[tuple[str, str, float]] = [
+    ("Cyber Security", "Network Engineering", 0.8),
+    ("Cyber Security", "Cloud & DevOps", 0.6),
+    ("Data Science & ML", "Software Engineering", 0.65),
+    ("Web & Full-Stack", "Software Engineering", 0.75),
+    ("Cloud & DevOps", "Software Engineering", 0.7),
+    ("Cloud & DevOps", "Network Engineering", 0.65),
+    ("Embedded & IoT", "VLSI & Hardware", 0.75),
+    ("Embedded & IoT", "Network Engineering", 0.55),
+]
+
+# Canonical courses -> canonical skills they build.
+COURSES: dict[str, list[str]] = {
+    "CS101 Programming in Python": ["python"],
+    "CS102 Object-Oriented Java": ["java"],
+    "CS103 Systems Programming in C++": ["c++"],
+    "CS201 Data Structures & Algorithms": ["dsa", "c++", "python"],
+    "CS202 Database Management Systems": ["sql", "data analysis"],
+    "CS301 Machine Learning & AI": ["machine learning", "python", "data analysis"],
+    "CS302 Full-Stack Web Engineering": ["web development", "sql"],
+    "CS303 Cloud Computing & DevOps": ["cloud", "networking"],
+    "CS304 Computer Networks & Security": ["networking"],
+    "EC201 Embedded Systems & Microcontrollers": ["embedded", "c++", "iot"],
+    "EC202 Digital VLSI & Verilog": ["verilog"],
+    "EC301 Digital Signal Processing": ["signal processing", "python"],
+    "EC302 Internet of Things Architecture": ["iot", "embedded", "networking"],
+}
+
+# Static project suggestions for student feedback when a required skill is missing or weak.
+PROJECT_SUGGESTIONS: dict[str, str] = {
+    "python": "Build a CLI log analyzer & automated test runner in Python",
+    "java": "Build a multi-threaded campus library & reservation service in Java",
+    "c++": "Implement a custom memory pool and B-Tree index engine in C++",
+    "sql": "Design a normalized 3NF university placement analytics schema with views & triggers",
+    "dsa": "Create an interactive graph pathfinding & bipartite matching visualizer",
+    "machine learning": "Train and evaluate a student placement readiness & salary predictor with scikit-learn",
+    "web development": "Build a full-stack React + FastAPI job board with role-based filtering",
+    "embedded": "Develop a real-time RTOS sensor monitor on ESP32 with UART telemetry",
+    "verilog": "Design and simulate a pipelined RISC-V ALU and UART controller in Verilog",
+    "networking": "Build a packet sniffer & firewall rule simulator over TCP/IP sockets",
+    "cloud": "Containerize a FastAPI + SQLite service and deploy with CI/CD & health checks",
+    "data analysis": "Build an interactive placement trend & cohort KPI dashboard using pandas",
+    "iot": "Create an MQTT-based smart classroom energy & occupancy telemetry pipeline",
+    "signal processing": "Implement an FFT audio noise-reduction filter and spectrogram viewer",
+}

@@ -4,7 +4,41 @@ import json
 import random
 from pathlib import Path
 
-from core.config import BRANCHES, RAW_DIR, SKILLS
+from core.config import BRANCHES, COURSES, DOMAINS, RAW_DIR, SKILLS
+
+PROJECT_TITLES_BY_SKILL: dict[str, list[str]] = {
+    "python": ["Automated Log Parser", "Campus CLI Scheduler", "Resume Keyword Extractor"],
+    "java": ["Library Inventory System", "Campus Bus Tracker", "Thread-Safe Cache Engine"],
+    "c++": ["Graph Flow Simulator", "In-Memory Key-Value Store", "Packet Buffer Allocator"],
+    "sql": ["Placement Analytics DB", "Hostel Mess Billing Schema", "Course Prerequisite Engine"],
+    "dsa": ["Bipartite Matcher Visualizer", "Shortest Path Campus Map", "Trie Autocomplete Service"],
+    "machine learning": ["Placement Readiness Predictor", "Spam Filter Classifier", "Student Churn Model"],
+    "web development": ["Student Portfolio Portal", "Event Registration App", "Realtime Notice Board"],
+    "embedded": ["ESP32 Air Quality Node", "RTOS Motor Controller", "Smart Door Lock Firmware"],
+    "verilog": ["4-Stage Pipelined ALU", "UART Transceiver RTL", "SPI Controller Testbench"],
+    "networking": ["TCP/IP Packet Sniffer", "Mininet SDN Topology", "Campus Firewall Simulator"],
+    "cloud": ["Dockerized Microservice API", "Serverless Image Resizer", "CI/CD Pipeline Runner"],
+    "data analysis": ["Placement Trend Dashboard", "Cohort GPA Explorer", "Survey Insights Notebook"],
+    "iot": ["MQTT Smart Greenhouse", "BLE Attendance Beacon", "Solar Telemetry Gateway"],
+    "signal processing": ["Audio Noise Suppressor", "ECG Peak Detector", "FFT Spectrum Analyzer"],
+}
+
+DOMAIN_BY_SKILL: dict[str, str] = {
+    "python": "Software Engineering",
+    "java": "Software Engineering",
+    "c++": "Software Engineering",
+    "dsa": "Software Engineering",
+    "sql": "Data Science & ML",
+    "machine learning": "Data Science & ML",
+    "data analysis": "Data Science & ML",
+    "web development": "Web & Full-Stack",
+    "cloud": "Cloud & DevOps",
+    "networking": "Network Engineering",
+    "embedded": "Embedded & IoT",
+    "iot": "Embedded & IoT",
+    "verilog": "VLSI & Hardware",
+    "signal processing": "VLSI & Hardware",
+}
 
 PLACEMENT_COMPANIES = [
     "Google", "Microsoft", "Amazon", "Flipkart", "Adobe India", "Qualcomm",
@@ -98,6 +132,7 @@ def _weighted_sample(rng: random.Random, items: list[str], k: int) -> list[str]:
 def generate_openings(seed: int = 42) -> list[dict]:
     """Generate ~42 messy opening records across PLACEMENT, INTERNSHIP, and PROJECT."""
     rng = random.Random(seed)
+    aux_rng = random.Random(seed + 100)
     rows: list[dict] = []
 
     def add_record(
@@ -150,6 +185,18 @@ def generate_openings(seed: int = 42) -> list[dict]:
             rec["aka"] = aka
         if title:
             rec["title"] = title
+        inferred_domains: list[str] = []
+        for s in skills:
+            d = DOMAIN_BY_SKILL.get(s)
+            if d and d not in inferred_domains:
+                inferred_domains.append(d)
+        if not inferred_domains:
+            inferred_domains = [aux_rng.choice(DOMAINS)]
+        if "networking" in skills or "cloud" in skills:
+            if "Network Engineering" not in inferred_domains and aux_rng.random() < 0.6:
+                inferred_domains.append("Network Engineering")
+        rec["domains"] = inferred_domains[:2]
+        rec["min_score"] = aux_rng.choice([50, 55, 60, 65])
         rows.append(rec)
 
     for idx, company in enumerate(PLACEMENT_COMPANIES):
@@ -210,6 +257,7 @@ def generate_openings(seed: int = 42) -> list[dict]:
 def generate_students(n: int = 150, duplicates: int = 8, seed: int = 42) -> list[dict[str, str]]:
     """Generate n deliberately messy student rows plus duplicate rows with degraded resumes."""
     rng = random.Random(seed + 1)
+    aux_rng = random.Random(seed + 200)
     branches = rng.choices(list(BRANCH_WEIGHTS), weights=list(BRANCH_WEIGHTS.values()), k=n)
     counter: dict[str, int] = {}
     rows: list[dict[str, str]] = []
@@ -254,6 +302,57 @@ def generate_students(n: int = 150, duplicates: int = 8, seed: int = 42) -> list
         dept = rng.choice(BRANCHES[b])
         dept = rng.choice([dept, dept.upper(), dept + " "])
 
+        # Deterministic courses with grades (including occasional messy grades for ETL repair)
+        relevant_courses = [
+            cname for cname, cskills in COURSES.items() if any(cs in skills for cs in cskills)
+        ]
+        if len(relevant_courses) < 3:
+            extra_courses = [c for c in COURSES if c not in relevant_courses]
+            relevant_courses.extend(aux_rng.sample(extra_courses, min(3 - len(relevant_courses), len(extra_courses))))
+        chosen_courses = aux_rng.sample(relevant_courses, min(aux_rng.randint(3, 5), len(relevant_courses)))
+        course_entries: list[str] = []
+        for cname in chosen_courses:
+            base_grade = round(min(98.0, max(42.0, aux_rng.gauss(cgpa_val * 9.5, 8.0))), 1)
+            mess = aux_rng.random()
+            if mess < 0.04:
+                g_txt = f"{round(101.0 + aux_rng.uniform(1, 8), 1)}"
+            elif mess < 0.07:
+                g_txt = "-5"
+            elif mess < 0.16:
+                g_txt = f"{base_grade}%"
+            elif mess < 0.24:
+                g_txt = str(base_grade).replace(".", ",")
+            else:
+                g_txt = str(base_grade)
+            course_entries.append(f"{cname}:{g_txt}")
+
+        # Deterministic 1-3 projects per student with tech_used
+        n_projects = aux_rng.randint(1, 3)
+        proj_skills = aux_rng.sample(skills, min(n_projects, len(skills)))
+        project_entries: list[str] = []
+        for ps in proj_skills:
+            ptitle = aux_rng.choice(PROJECT_TITLES_BY_SKILL.get(ps, [f"{ps.title()} Capstone"]))
+            tech_list = [_spell_skill(aux_rng, ps)]
+            if len(skills) > 1 and aux_rng.random() < 0.6:
+                second = aux_rng.choice([s for s in skills if s != ps])
+                tech_list.append(_spell_skill(aux_rng, second))
+            project_entries.append(f"{ptitle} [{', '.join(tech_list)}]")
+
+        # Deterministic 1-2 domain interests (including Cyber Security for a subset)
+        student_domains: list[str] = []
+        for s in skills:
+            d = DOMAIN_BY_SKILL.get(s)
+            if d and d not in student_domains:
+                student_domains.append(d)
+        if not student_domains:
+            student_domains = [aux_rng.choice(DOMAINS)]
+        interests = aux_rng.sample(student_domains, min(aux_rng.randint(1, 2), len(student_domains)))
+        if aux_rng.random() < 0.18 and "Cyber Security" not in interests:
+            interests[0] = "Cyber Security"
+        interest_entries = [
+            aux_rng.choice([d, d.lower(), f" {d} "]) for d in interests
+        ]
+
         rows.append({
             "Roll No": roll,
             "Student Name": name,
@@ -261,6 +360,9 @@ def generate_students(n: int = 150, duplicates: int = 8, seed: int = 42) -> list
             "CGPA/Percent": cgpa_txt,
             "Backlogs": bl_txt,
             "Resume": resume,
+            "Courses": "; ".join(course_entries),
+            "Projects": " | ".join(project_entries),
+            "Interests": ", ".join(interest_entries),
             "Pref_Placement": _render_prefs(rng, _weighted_sample(rng, PLACEMENT_COMPANIES, rng.randint(4, 8))),
             "Pref_Internship": _render_prefs(rng, _weighted_sample(rng, INTERNSHIP_ORGS, rng.randint(3, 6))),
             "Pref_Project": _render_prefs(rng, _weighted_sample(rng, project_names, rng.randint(3, 5))),

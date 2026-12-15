@@ -7,7 +7,17 @@ import statistics
 from pathlib import Path
 from typing import Any
 
-from core.config import BRANCHES, BUNDLED_RAW_DIR, DB_PATH, RAW_DIR, SKILLS, SQL_DIR
+from core.config import (
+    BRANCHES,
+    BUNDLED_RAW_DIR,
+    COURSES,
+    DB_PATH,
+    DOMAINS,
+    RAW_DIR,
+    RELATED_DOMAINS,
+    SKILLS,
+    SQL_DIR,
+)
 from core.org_metadata import get_org_meta
 from etl.cleaner import (
     build_lookup,
@@ -27,11 +37,114 @@ from etl.cleaner import (
 )
 
 
+_DOMAIN_LOOKUP: dict[str, str] = {d.lower(): d for d in DOMAINS}
+_COURSE_LOOKUP: dict[str, str] = {c.lower(): c for c in COURSES}
+
+
 def _row_richness(mapped: dict[str, str]) -> tuple[int, int, int]:
     """Score completeness when choosing which duplicate student row to keep."""
     cg, _ = parse_cgpa(mapped["cgpa"])
     prefs_len = len(split_prefs(mapped["pref_placement"])) + len(split_prefs(mapped["pref_internship"]))
     return (len(mapped["resume"].strip()), 1 if cg is not None else 0, prefs_len)
+
+
+def _parse_domain_name(raw_dom: str) -> str | None:
+    cleaned = " ".join(str(raw_dom).strip().split())
+    if not cleaned:
+        return None
+    return _DOMAIN_LOOKUP.get(cleaned.lower())
+
+
+def _parse_student_courses(raw_text: str, clean_roll: str, add_log: Any) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    seen_courses: set[str] = set()
+    for item in str(raw_text or "").split(";"):
+        part = item.strip()
+        if not part or ":" not in part:
+            continue
+        cname_raw, grade_raw = part.rsplit(":", 1)
+        cname = _COURSE_LOOKUP.get(" ".join(cname_raw.strip().split()).lower())
+        if not cname or cname in seen_courses:
+            continue
+        g_str = grade_raw.strip()
+        had_pct = "%" in g_str
+        had_comma = "," in g_str
+        g_norm = g_str.replace("%", "").replace(",", ".").strip()
+        try:
+            grade_val = float(g_norm)
+        except ValueError:
+            add_log("students_raw.csv", "course_grade_invalid", f"{clean_roll} ({cname}): {g_str!r} -> 50.0", g_str, "50.0")
+            grade_val = 50.0
+        else:
+            if had_pct or had_comma:
+                add_log(
+                    "students_raw.csv",
+                    "course_grade_normalized",
+                    f"{clean_roll} ({cname}): {g_str!r} -> {round(grade_val, 1)}",
+                    g_str,
+                    str(round(grade_val, 1)),
+                )
+        if grade_val < 0.0 or grade_val > 100.0:
+            clamped = max(0.0, min(100.0, grade_val))
+            add_log(
+                "students_raw.csv",
+                "course_grade_clamped",
+                f"{clean_roll} ({cname}): {grade_val} -> {clamped}",
+                str(grade_val),
+                str(clamped),
+            )
+            grade_val = clamped
+        seen_courses.add(cname)
+        results.append({"course_name": cname, "grade": round(grade_val, 2)})
+    return results
+
+
+def _parse_student_projects(raw_text: str, clean_roll: str, add_log: Any) -> list[dict[str, Any]]:
+    results: list[dict[str, Any]] = []
+    for item in str(raw_text or "").split("|"):
+        part = item.strip()
+        if not part:
+            continue
+        if "[" in part and part.endswith("]"):
+            title_raw, tech_raw = part[:-1].split("[", 1)
+            title = title_raw.strip() or "Academic Project"
+            tech_used = tech_raw.strip()
+        else:
+            title = part
+            tech_used = part
+        sk_matches = extract_skills_with_matches(tech_used)
+        proj_skills = [canon for canon, _ in sk_matches]
+        for canon, matched_tok in sk_matches:
+            if matched_tok.lower() != canon:
+                add_log(
+                    "students_raw.csv",
+                    "project_skill_alias_mapped",
+                    f"{clean_roll} ({title}): {matched_tok!r} -> {canon}",
+                    matched_tok,
+                    canon,
+                )
+        results.append({
+            "title": title,
+            "tech_used": ", ".join(proj_skills) if proj_skills else tech_used,
+            "skills": proj_skills,
+        })
+    return results
+
+
+def _parse_student_interests(raw_text: str, clean_roll: str, add_log: Any) -> list[str]:
+    results: list[str] = []
+    seen: set[str] = set()
+    for tok in str(raw_text or "").replace(";", ",").split(","):
+        raw_tok = tok.strip()
+        if not raw_tok:
+            continue
+        canon = _parse_domain_name(raw_tok)
+        if canon and canon not in seen:
+            if tok != canon:
+                add_log("students_raw.csv", "domain_normalized", f"{clean_roll}: {tok!r} -> {canon}", tok, canon)
+            seen.add(canon)
+            results.append(canon)
+    return results
 
 
 def _clean_payload(
@@ -118,6 +231,26 @@ def _clean_payload(
 
         raw_title = str(f["title"]).strip() if f.get("title") else None
         meta = get_org_meta(name, kind, raw_title)
+
+        raw_domains = rec.get("domains", [])
+        if isinstance(raw_domains, str):
+            raw_domains = [d.strip() for d in raw_domains.split(",") if d.strip()]
+        opening_domains: list[str] = []
+        for rd in raw_domains:
+            canon_d = _parse_domain_name(rd)
+            if canon_d and canon_d not in opening_domains:
+                if str(rd) != canon_d:
+                    add_log("openings_raw.json", "domain_normalized", f"{name}: {rd!r} -> {canon_d}", str(rd), canon_d)
+                opening_domains.append(canon_d)
+        if not opening_domains:
+            opening_domains = ["Software Engineering"] if any(s in ("python", "java", "c++", "dsa", "web development") for s in skills) else ["Embedded & IoT"]
+
+        raw_min_score = rec.get("min_score", 50.0)
+        try:
+            min_score_val = max(0.0, min(100.0, float(raw_min_score)))
+        except (TypeError, ValueError):
+            min_score_val = 50.0
+
         cleaned_rec = {
             "opening_id": len(cleaned_openings) + 1,
             "org_name": name,
@@ -133,6 +266,8 @@ def _clean_payload(
             "max_backlogs": max_bl,
             "branches": branches,
             "skills": skills,
+            "domains": opening_domains,
+            "min_score": min_score_val,
             "aka": aka,
         }
         cleaned_openings.append(cleaned_rec)
@@ -340,6 +475,10 @@ def _clean_payload(
                         )
                         row_repairs.append({"issue": "fuzzy_company_matched", "raw": tok, "cleaned": canon_org or ""})
 
+        courses = _parse_student_courses(raw_r.get("Courses") or raw_r.get("courses") or "", clean_roll, add_log)
+        projects = _parse_student_projects(raw_r.get("Projects") or raw_r.get("projects") or "", clean_roll, add_log)
+        interests = _parse_student_interests(raw_r.get("Interests") or raw_r.get("interests") or "", clean_roll, add_log)
+
         cleaned_student = {
             "student_id": sid_idx,
             "roll_no": clean_roll,
@@ -350,6 +489,9 @@ def _clean_payload(
             "backlogs": backlogs,
             "resume_text": mapped["resume"],
             "skills": skills,
+            "courses": courses,
+            "projects": projects,
+            "interests": interests,
             "preferences": prefs,
             "pref_names": pref_names,
         }
@@ -524,6 +666,28 @@ def run_etl(
         cur = conn.execute("INSERT INTO skill(skill_name) VALUES (?)", (s,))
         skill_id_map[s] = int(cur.lastrowid)
 
+    course_id_map: dict[str, int] = {}
+    for cname, cskills in COURSES.items():
+        cur = conn.execute("INSERT INTO course(course_name) VALUES (?)", (cname,))
+        cid = int(cur.lastrowid)
+        course_id_map[cname] = cid
+        conn.executemany(
+            "INSERT INTO course_skill(course_id, skill_id) VALUES (?, ?)",
+            [(cid, skill_id_map[s]) for s in cskills if s in skill_id_map],
+        )
+
+    domain_id_map: dict[str, int] = {}
+    for dname in DOMAINS:
+        cur = conn.execute("INSERT INTO domain(domain_name) VALUES (?)", (dname,))
+        domain_id_map[dname] = int(cur.lastrowid)
+
+    for d1, d2, weight in RELATED_DOMAINS:
+        if d1 in domain_id_map and d2 in domain_id_map:
+            conn.execute(
+                "INSERT INTO related_domain(domain_id, related_domain_id, relation_weight) VALUES (?, ?, ?)",
+                (domain_id_map[d1], domain_id_map[d2], weight),
+            )
+
     oid_map: dict[int, int] = {}
     for o in cleaned["openings"]:
         cur = conn.execute(
@@ -554,8 +718,12 @@ def run_etl(
             [(real_oid, b) for b in o["branches"]],
         )
         conn.executemany(
-            "INSERT INTO opening_skill(opening_id, skill_id) VALUES (?, ?)",
-            [(real_oid, skill_id_map[s]) for s in o["skills"] if s in skill_id_map],
+            "INSERT INTO opening_skill(opening_id, skill_id, min_score) VALUES (?, ?, ?)",
+            [(real_oid, skill_id_map[s], o.get("min_score", 50.0)) for s in o["skills"] if s in skill_id_map],
+        )
+        conn.executemany(
+            "INSERT INTO opening_domain(opening_id, domain_id) VALUES (?, ?)",
+            [(real_oid, domain_id_map[d]) for d in o.get("domains", []) if d in domain_id_map],
         )
 
     for st in cleaned["students"]:
@@ -576,6 +744,24 @@ def run_etl(
         conn.executemany(
             "INSERT INTO student_skill(student_id, skill_id) VALUES (?, ?)",
             [(sid, skill_id_map[s]) for s in st["skills"] if s in skill_id_map],
+        )
+        conn.executemany(
+            "INSERT INTO student_course(student_id, course_id, grade) VALUES (?, ?, ?)",
+            [(sid, course_id_map[c["course_name"]], c["grade"]) for c in st.get("courses", []) if c["course_name"] in course_id_map],
+        )
+        for proj in st.get("projects", []):
+            pcur = conn.execute(
+                "INSERT INTO project(student_id, title, tech_used) VALUES (?, ?, ?)",
+                (sid, proj["title"], proj["tech_used"]),
+            )
+            pid = int(pcur.lastrowid)
+            conn.executemany(
+                "INSERT INTO project_skill(project_id, skill_id) VALUES (?, ?)",
+                [(pid, skill_id_map[s]) for s in proj["skills"] if s in skill_id_map],
+            )
+        conn.executemany(
+            "INSERT INTO student_interest(student_id, domain_id) VALUES (?, ?)",
+            [(sid, domain_id_map[d]) for d in st.get("interests", []) if d in domain_id_map],
         )
         conn.executemany(
             "INSERT INTO preference(student_id, opening_id, rank) VALUES (?, ?, ?)",

@@ -10,7 +10,11 @@
     "aka": [
       "google"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering"
+    ],
+    "min_score": 65
   },
   {
     "company": "Microsoft",
@@ -23,7 +27,11 @@
     "aka": [
       "microsoft"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering"
+    ],
+    "min_score": 55
   },
   {
     "Company Name": "Amazon",
@@ -36,7 +44,12 @@
     "aka": [
       "amazon"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 65
   },
   {
     "company": "Flipkart",
@@ -49,7 +62,12 @@
     "aka": [
       "flipkart"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Data Science & ML"
+    ],
+    "min_score": 60
   },
   {
     "company": "Adobe India",
@@ -62,7 +80,12 @@
     "aka": [
       "adobeindia"
     ],
-    "title": "Hardware / Systems Engineer"
+    "title": "Hardware / Systems Engineer",
+    "domains": [
+      "Software Engineering",
+      "VLSI & Hardware"
+    ],
+    "min_score": 60
   },
   {
     "org": "Qualcomm",
@@ -75,7 +98,12 @@
     "aka": [
       "qualcomm"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 60
   },
   {
     "Company Name": "Texas Instruments",
@@ -88,7 +116,12 @@
     "aka": [
       "texasinstruments"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Data Science & ML"
+    ],
+    "min_score": 50
   },
   {
     "Company Name": "Zoho",
@@ -101,7 +134,12 @@
     "aka": [
       "zoho"
     ],
-    "title": "Hardware / Systems Engineer"
+    "title": "Hardware / Systems Engineer",
+    "domains": [
+      "VLSI & Hardware",
+      "Network Engineering"
+    ],
+    "min_score": 50
   },
   {
     "org": "Freshworks",
@@ -114,7 +152,12 @@
     "aka": [
       "freshworks"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Cloud & DevOps"
+    ],
+    "min_score": 55
   },
   {
     "company": "Deloitte",
@@ -127,7 +170,12 @@
     "aka": [
       "deloitte"
     ],
-    "title": "Hardware / Systems Engineer"
+    "title": "Hardware / Systems Engineer",
+    "domains": [
+      "Embedded & IoT",
+      "Software Engineering"
+    ],
+    "min_score": 50
   },
   {
     "Company Name": "Accenture",
@@ -140,7 +188,12 @@
     "aka": [
       "accenture"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Web & Full-Stack"
+    ],
+    "min_score": 65
   },
   {
     "org": "Cognizant",
@@ -153,7 +206,12 @@
     "aka": [
       "cognizant"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 55
   },
   {
     "org": "Capgemini",
@@ -166,7 +224,12 @@
     "aka": [
       "capgemini"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 50
   },
   {
     "Company Name": "HCLTech",
@@ -179,7 +242,12 @@
     "aka": [
       "hcltech"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 60
   },
   {
     "company": "Tech Mahindra",
@@ -192,7 +260,12 @@
     "aka": [
       "techmahindra"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Cloud & DevOps"
+    ],
+    "min_score": 50
   },
   {
     "org": "Infosys",
@@ -205,7 +278,11 @@
     "aka": [
       "infosys"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering"
+    ],
+    "min_score": 50
   },
   {
     "org": "TCS",
@@ -218,7 +295,12 @@
     "aka": [
       "tcs"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Data Science & ML"
+    ],
+    "min_score": 65
   },
   {
     "Company Name": "Wipro",
@@ -231,7 +313,12 @@
     "aka": [
       "wipro"
     ],
-    "title": "Hardware / Systems Engineer"
+    "title": "Hardware / Systems Engineer",
+    "domains": [
+      "VLSI & Hardware",
+      "Software Engineering"
+    ],
+    "min_score": 50
   },
   {
     "Company Name": "Bosch",
@@ -244,7 +331,12 @@
     "aka": [
       "bosch"
     ],
-    "title": "Hardware / Systems Engineer"
+    "title": "Hardware / Systems Engineer",
+    "domains": [
+      "Embedded & IoT",
+      "Software Engineering"
+    ],
+    "min_score": 60
   },
   {
     "Company Name": "Paytm",
@@ -257,7 +349,12 @@
     "aka": [
       "paytm"
     ],
-    "title": "Software / Core Engineer"
+    "title": "Software / Core Engineer",
+    "domains": [
+      "Software Engineering",
+      "Cloud & DevOps"
+    ],
+    "min_score": 50
   },
   {
     "company": "Google STEP",
@@ -267,7 +364,12 @@
     "branches": "cs/it/CCE",
     "skills_needed": "azure & pandas & sql",
     "backlog_policy": "any",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Cloud & DevOps",
+      "Data Science & ML"
+    ],
+    "min_score": 65
   },
   {
     "org": "Microsoft Explore",
@@ -277,7 +379,12 @@
     "depts": "all branches",
     "skills": "aws & react",
     "arrears": "no restriction",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Cloud & DevOps",
+      "Web & Full-Stack"
+    ],
+    "min_score": 55
   },
   {
     "Company Name": "Intel Labs",
@@ -287,7 +394,12 @@
     "eligible branches": "ECE & EEE & CCE",
     "Required Skills": "core java; cloud",
     "backlogs allowed": "no backlogs",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Software Engineering",
+      "Cloud & DevOps"
+    ],
+    "min_score": 60
   },
   {
     "company": "NVIDIA",
@@ -297,7 +409,12 @@
     "branches": "ece; electrical; c c e",
     "skills_needed": "python & vhdl & mqtt",
     "backlog_policy": "1 allowed",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Software Engineering",
+      "VLSI & Hardware"
+    ],
+    "min_score": 65
   },
   {
     "Company Name": "Samsung R&D",
@@ -307,7 +424,12 @@
     "eligible branches": "all branches",
     "Required Skills": "web development; python3; data analysis",
     "backlogs allowed": "any",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Web & Full-Stack",
+      "Software Engineering"
+    ],
+    "min_score": 50
   },
   {
     "Company Name": "Razorpay",
@@ -317,7 +439,12 @@
     "eligible branches": "all branches",
     "Required Skills": "machine learning, web development, pandas",
     "backlogs allowed": "0",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Data Science & ML",
+      "Web & Full-Stack"
+    ],
+    "min_score": 60
   },
   {
     "Company Name": "Swiggy",
@@ -327,7 +454,12 @@
     "eligible branches": "all branches",
     "Required Skills": "scikit-learn, pandas, react",
     "backlogs allowed": "up to 1",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Data Science & ML",
+      "Web & Full-Stack"
+    ],
+    "min_score": 60
   },
   {
     "company": "Zomato",
@@ -337,7 +469,12 @@
     "branches": "ECE & EEE & cce",
     "skills_needed": "tcp/ip & verilog",
     "backlog_policy": "nil",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Network Engineering",
+      "VLSI & Hardware"
+    ],
+    "min_score": 60
   },
   {
     "org": "PhonePe",
@@ -347,7 +484,12 @@
     "depts": "all branches",
     "skills": "node.js / sql / python3",
     "arrears": "any",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Web & Full-Stack",
+      "Data Science & ML"
+    ],
+    "min_score": 50
   },
   {
     "company": "ISRO IIRS",
@@ -357,7 +499,12 @@
     "branches": "cs & CCE & electronics and communication & electrical & electronics & it & MECH",
     "skills_needed": "py, web development, azure",
     "backlog_policy": "1 allowed",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Software Engineering",
+      "Web & Full-Stack"
+    ],
+    "min_score": 55
   },
   {
     "Company Name": "DRDO",
@@ -367,7 +514,12 @@
     "eligible branches": "ECE; EEE; c c e",
     "Required Skills": "sklearn; c++; postgresql",
     "backlogs allowed": "nil",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 55
   },
   {
     "org": "Siemens",
@@ -377,7 +529,12 @@
     "depts": "ECE & electrical & electronics & computer & communication",
     "skills": "mqtt / vhdl",
     "arrears": "up to 1",
-    "title": "Summer Intern"
+    "title": "Summer Intern",
+    "domains": [
+      "Embedded & IoT",
+      "VLSI & Hardware"
+    ],
+    "min_score": 60
   },
   {
     "company": "Prof Rao",
@@ -390,7 +547,11 @@
     "aka": [
       "Rao"
     ],
-    "title": "IoT Smart Agriculture"
+    "title": "IoT Smart Agriculture",
+    "domains": [
+      "Data Science & ML"
+    ],
+    "min_score": 50
   },
   {
     "Company Name": "Prof Menon",
@@ -403,7 +564,12 @@
     "aka": [
       "Menon"
     ],
-    "title": "FPGA Image Processing"
+    "title": "FPGA Image Processing",
+    "domains": [
+      "Software Engineering",
+      "Cloud & DevOps"
+    ],
+    "min_score": 50
   },
   {
     "org": "Prof Iyer",
@@ -416,7 +582,12 @@
     "aka": [
       "Iyer"
     ],
-    "title": "Federated Learning for Health"
+    "title": "Federated Learning for Health",
+    "domains": [
+      "Network Engineering",
+      "Embedded & IoT"
+    ],
+    "min_score": 55
   },
   {
     "company": "Prof Nair",
@@ -429,7 +600,12 @@
     "aka": [
       "Nair"
     ],
-    "title": "5G Network Slicing"
+    "title": "5G Network Slicing",
+    "domains": [
+      "Data Science & ML",
+      "VLSI & Hardware"
+    ],
+    "min_score": 60
   },
   {
     "company": "Prof Das",
@@ -442,7 +618,11 @@
     "aka": [
       "Das"
     ],
-    "title": "LLM Powered Campus Assistant"
+    "title": "LLM Powered Campus Assistant",
+    "domains": [
+      "Software Engineering"
+    ],
+    "min_score": 60
   },
   {
     "company": "Prof Kapoor",
@@ -455,7 +635,11 @@
     "aka": [
       "Kapoor"
     ],
-    "title": "Drone Swarm Routing"
+    "title": "Drone Swarm Routing",
+    "domains": [
+      "Software Engineering"
+    ],
+    "min_score": 55
   },
   {
     "company": "Prof Singh",
@@ -468,7 +652,12 @@
     "aka": [
       "Singh"
     ],
-    "title": "Smart Grid Analytics"
+    "title": "Smart Grid Analytics",
+    "domains": [
+      "Software Engineering",
+      "Embedded & IoT"
+    ],
+    "min_score": 55
   },
   {
     "Company Name": "Prof Bose",
@@ -481,7 +670,11 @@
     "aka": [
       "Bose"
     ],
-    "title": "Edge AI on ESP32"
+    "title": "Edge AI on ESP32",
+    "domains": [
+      "Software Engineering"
+    ],
+    "min_score": 50
   },
   {
     "org": "Prof Pillai",
@@ -494,7 +687,12 @@
     "aka": [
       "Pillai"
     ],
-    "title": "Blockchain Certificates"
+    "title": "Blockchain Certificates",
+    "domains": [
+      "VLSI & Hardware",
+      "Network Engineering"
+    ],
+    "min_score": 55
   },
   {
     "org": "Prof Reddy",
@@ -507,6 +705,11 @@
     "aka": [
       "Reddy"
     ],
-    "title": "Speech Recognition for Indic Languages"
+    "title": "Speech Recognition for Indic Languages",
+    "domains": [
+      "Data Science & ML",
+      "Software Engineering"
+    ],
+    "min_score": 55
   }
 ]
