@@ -177,6 +177,7 @@ erDiagram
         text moderation_note "NULL"
         tsvector search_tsv "NULL (built from scrubbed text only)"
         vector embedding "NULL vector(384) (built from scrubbed text only)"
+        text embedding_model "NULL (model used for embedding)"
         boolean is_sample "NOT NULL DEFAULT false"
         timestamptz created_at "NOT NULL DEFAULT now()"
         timestamptz approved_at "NULL"

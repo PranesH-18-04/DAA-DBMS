@@ -228,3 +228,17 @@ def test_live_pg_check_constraints_reject_bad_rows():
             db.flush()
         assert "ck_exp_raw_only_when_pending" in str(exc_raw.value)
         db.rollback()
+
+
+@pytest.mark.integration
+def test_live_pg_approved_experiences_use_configured_fastembed_model():
+    settings = get_settings()
+    engine = _get_live_engine()
+    with engine.connect() as conn:
+        distinct_models = conn.execute(
+            text(
+                "SELECT DISTINCT COALESCE(embedding_model, 'NULL') "
+                "FROM interview_experiences WHERE status = 'approved'"
+            )
+        ).scalars().all()
+        assert set(distinct_models) == {settings.EMBEDDING_MODEL}

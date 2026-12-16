@@ -15,6 +15,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "PlaceWise"
     ENVIRONMENT: str = "development"
+    DEMO_MODE: bool = True
 
     DATABASE_URL: str = "postgresql+psycopg://placewise:placewise@localhost:5433/placewise"
     DIRECT_URL: str = ""
@@ -24,6 +25,8 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 720
     CSRF_SECRET: str = "dev-insecure-csrf-change-me"
     COOKIE_SECURE: bool = False
+    LOGIN_RATE_LIMIT_ATTEMPTS: int = 5
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = 60
 
     # Student self-signup is blocked when empty
     ALLOWED_STUDENT_EMAIL_DOMAINS: str = "placewise.edu,student.placewise.edu"

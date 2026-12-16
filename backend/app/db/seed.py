@@ -21,6 +21,7 @@ import bcrypt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.models import (
     Company,
     InterviewExperience,
@@ -39,7 +40,7 @@ from app.db.models import (
 )
 from app.db.session import SessionLocal
 from app.services.anonymizer import scrub_experience_fields
-from app.services.embeddings import deterministic_hash_embedding
+from app.services.embeddings import get_shared_embedding_provider
 from app.services.profile_validation import validate_project_tech_tags
 
 SEED_VALUE = 42
@@ -180,12 +181,12 @@ def build_seed_summary(db: Session) -> dict:
     }
 
 
-def run_seed(db: Session) -> dict:
+def run_seed(db: Session, *, refresh_sample_placements: bool = False) -> dict:
     """Idempotent deterministic seed. Returns record counts."""
     existing_sample_companies = db.scalar(
         select(func.count(Company.id)).where(Company.is_sample.is_(True))
     )
-    if existing_sample_companies and existing_sample_companies >= 12:
+    if existing_sample_companies and existing_sample_companies >= 12 and not refresh_sample_placements:
         return build_seed_summary(db)
 
     rng = random.Random(SEED_VALUE)
@@ -388,29 +389,45 @@ def run_seed(db: Session) -> dict:
     db.flush()
 
     # 7. 180 SAMPLE Placement Records (35% unselected, 65% selected)
-    # Deterministic ratio: 63 unselected (35%), 117 selected (65%)
+    # Generate candidate pre-outcome features first, then derive realistic selection
+    # outcomes with unobserved interview-day noise so CV ROC-AUC sits around 0.75-0.85.
+    if refresh_sample_placements:
+        db.query(PlacementRecord).filter(PlacementRecord.is_sample.is_(True)).delete(
+            synchronize_session=False
+        )
+        db.flush()
+
     existing_records = db.scalar(select(func.count(PlacementRecord.id))) or 0
     if existing_records == 0:
-        outcomes = [False] * 63 + [True] * 117
-        rng.shuffle(outcomes)
         years = [2024, 2025, 2026]
-        for idx, is_selected in enumerate(outcomes):
+        candidates = []
+        for idx in range(180):
             role = role_list[idx % len(role_list)]
             branch = rng.choice(role.allowed_branches)
-            if is_selected:
-                fit_score = round(rng.uniform(0.62, 0.96), 3)
-                coverage = round(rng.uniform(0.65, 1.00), 3)
-                cgpa = round(max(role.min_cgpa, rng.uniform(7.1, 9.6)), 2)
-                backlogs = 0
-                pkg = round(rng.uniform(role.ctc_min_lpa, role.ctc_max_lpa), 2)
-            else:
-                fit_score = round(rng.uniform(0.28, 0.68), 3)
-                coverage = round(rng.uniform(0.30, 0.72), 3)
-                cgpa = round(rng.uniform(6.0, 8.2), 2)
-                backlogs = 0 if rng.random() > 0.35 else 1
-                pkg = round((role.ctc_min_lpa + role.ctc_max_lpa) / 2.0, 2)
+            fit_score = round(rng.uniform(0.35, 0.94), 3)
+            coverage = round(min(1.0, max(0.20, fit_score + rng.uniform(-0.10, 0.10))), 3)
+            cgpa = round(rng.uniform(6.1, 9.5), 2)
+            backlogs = 0 if rng.random() > 0.18 else 1
+            pkg = round(rng.uniform(role.ctc_min_lpa, role.ctc_max_lpa), 2)
+            # Latent score combines observable fit/CGPA/backlogs with unobserved interview noise
+            latent = (
+                2.4 * (fit_score - 0.65)
+                + 1.2 * ((cgpa / 10.0) - 0.78)
+                - 0.7 * backlogs
+                + rng.gauss(0.0, 0.42)
+            )
+            candidates.append(
+                (idx, role, branch, fit_score, coverage, cgpa, backlogs, pkg, latent)
+            )
 
-            # Inject ~12% realistic outcome overlap so LogisticRegression learns smooth probabilities
+        # Top 117 by latent score -> selected (65%), bottom 63 -> unselected (35%)
+        ranked_indices = {
+            c[0]
+            for c in sorted(candidates, key=lambda item: item[8], reverse=True)[:117]
+        }
+
+        for idx, role, branch, fit_score, coverage, cgpa, backlogs, pkg, _ in candidates:
+            is_selected = idx in ranked_indices
             consent = is_selected and (rng.random() < 0.25)
             display_name = f"Sample Graduate #{idx + 1:03d}" if consent else None
             roll_label = f"21{branch}{(idx % 90) + 10:02d}" if consent else None
@@ -457,6 +474,7 @@ def run_seed(db: Session) -> dict:
         ]
         difficulties = ["easy", "medium", "hard"]
         now = datetime.now(UTC)
+        emb_provider = get_shared_embedding_provider(get_settings().EMBEDDING_MODEL)
 
         for idx in range(50):
             role = role_list[idx % len(role_list)]
@@ -495,7 +513,7 @@ def run_seed(db: Session) -> dict:
                 mod_by = faculty_users[0].id
                 mod_note = "Verified sample entry."
                 app_at = now
-                emb = deterministic_hash_embedding(sanitized)
+                emb, emb_model, _ = emb_provider.embed_with_metadata(sanitized)
                 tsv = func.to_tsvector("english", sanitized)
             elif idx < 48:
                 status = "pending"
@@ -526,6 +544,7 @@ def run_seed(db: Session) -> dict:
                 mod_note = None
                 app_at = None
                 emb = None
+                emb_model = None
                 tsv = None
             else:
                 status = "rejected"
@@ -544,6 +563,7 @@ def run_seed(db: Session) -> dict:
                 mod_note = "Rejected sample: insufficient question detail."
                 app_at = None
                 emb = None
+                emb_model = None
                 tsv = None
 
             db.add(
@@ -565,6 +585,7 @@ def run_seed(db: Session) -> dict:
                     moderation_note=mod_note,
                     search_tsv=tsv,
                     embedding=emb,
+                    embedding_model=emb_model,
                     is_sample=True,
                     approved_at=app_at,
                 )
@@ -575,8 +596,11 @@ def run_seed(db: Session) -> dict:
 
 
 def main() -> None:
+    import sys
+
+    refresh = "--refresh-placements" in sys.argv
     with SessionLocal() as db:
-        summary = run_seed(db)
+        summary = run_seed(db, refresh_sample_placements=refresh)
         print("PlaceWise SAMPLE seed complete:", summary)
 
 

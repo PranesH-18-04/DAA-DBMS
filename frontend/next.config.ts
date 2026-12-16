@@ -5,6 +5,9 @@ const backendInternalUrl =
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  experimental: {
+    proxyTimeout: 60_000,
+  },
   async rewrites() {
     return [
       {

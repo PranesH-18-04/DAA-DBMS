@@ -145,6 +145,21 @@ def get_public_placements_summary(
     )
     branch_rows = [dict(r) for r in db.execute(branch_sql, params).mappings().all()]
 
+    year_sql = text(
+        f"""
+        SELECT
+            academic_year,
+            COUNT(*)::int AS offers,
+            ROUND(AVG(package_lpa)::numeric, 2)::float AS avg_lpa,
+            ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY package_lpa)::numeric, 2)::float AS median_lpa
+        FROM public_placements
+        WHERE {where_sql}
+        GROUP BY academic_year
+        ORDER BY academic_year ASC
+        """
+    )
+    year_rows = [dict(r) for r in db.execute(year_sql, params).mappings().all()]
+
     company_sql = text(
         f"""
         SELECT
@@ -174,5 +189,24 @@ def get_public_placements_summary(
             "highest_package_lpa": kpi_row["highest_package_lpa"],
         },
         "branch_breakdown": branch_rows,
+        "year_trends": year_rows,
         "company_role_offers": company_rows,
     }
+
+
+def get_public_companies(db: Session) -> list[dict[str, Any]]:
+    """Aggregate available companies/roles from the public_placements view."""
+    sql = text(
+        """
+        SELECT
+            company_id,
+            company_name,
+            industry,
+            COUNT(*)::int AS total_offers,
+            BOOL_OR(is_sample) AS is_sample
+        FROM public_placements
+        GROUP BY company_id, company_name, industry
+        ORDER BY total_offers DESC, company_name ASC
+        """
+    )
+    return [dict(r) for r in db.execute(sql).mappings().all()]

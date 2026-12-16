@@ -6,6 +6,7 @@ const albertSans = Albert_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-albert-sans",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -21,13 +22,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={albertSans.variable}>
-      <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased">
+      <body
+        className={`${albertSans.className} min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface antialiased`}
+      >
         {children}
       </body>
     </html>
