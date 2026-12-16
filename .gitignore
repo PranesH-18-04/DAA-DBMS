@@ -4,6 +4,14 @@
 .env.*.local
 !.env.example
 
+# Local databases, caches & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.fastembed_cache/
+fastembed_cache/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -1,6 +1,9 @@
 # PlaceWise — Campus Placement Analytics, Skill-Gap & Interview RAG Portal
 
-PlaceWise is a full-stack campus placement preparation and analytics web application built with **Next.js (App Router, TypeScript, Tailwind CSS, Recharts, lucide-react)**, **FastAPI**, **SQLAlchemy 2.0 + psycopg + Alembic**, **PostgreSQL + pgvector**, **scikit-learn**, and **fastembed** (`BAAI/bge-small-en-v1.5`).
+PlaceWise is an end-to-end campus placement analytics, preparation, and moderation web application powered by **Next.js (App Router, TypeScript, Tailwind CSS, Recharts, lucide-react)**, **FastAPI**, **SQLAlchemy 2.0 + psycopg + Alembic**, **PostgreSQL with `pgvector`**, **scikit-learn**, and **fastembed** (`BAAI/bge-small-en-v1.5`). It enforces strict public privacy via a read-only SQL view (`public_placements`), combines `O(1)` inverted-index lookups and `O(n log k)` min-heap ranking with calibrated selection probability estimation, runs a Min-Cost Max-Flow (MCMF) seat allocation simulator for placement coordinators, and delivers a grounded RAG interview assistant over PII-scrubbed, faculty-moderated experiences.
+
+> [!NOTE]
+> **Sample Data & Preserved Legacy Code:** All pre-seeded companies, roles, placement outcomes, student profiles, and interview experiences in this repository are synthetic **SAMPLE data** generated deterministically (`seed.py`) for demonstration and evaluation. The previous **AllocIQ** project has been preserved intact on the [`legacy-allociq`](https://github.com/PranesH-18-04/DAA-DBMS/tree/legacy-allociq) branch.
 
 ---
 
@@ -27,15 +30,23 @@ PlaceWise is a full-stack campus placement preparation and analytics web applica
 
 ---
 
-## Architecture & Entity-Relationship Diagram
+## Screenshots (SAMPLE Data Only — Zero Personal Data)
 
-See the complete schema and column constraints in [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md).
+| Public Placement Records (`/`) | Skill Gap Analyzer (`/student/gaps`) |
+|---|---|
+| ![Public Placement Records](docs/screenshots/public-records.png) | ![Skill Gap Analyzer](docs/screenshots/student-gaps.png) |
 
-All 16 PostgreSQL tables have **Row-Level Security (RLS) enabled** with zero public policies and **`REVOKE ALL`** from `anon` and `authenticated` roles; the backend connects exclusively over server-side credentials, and Next.js rewrites `/api/*` through `BACKEND_INTERNAL_URL` so `HttpOnly` JWT & double-submit CSRF cookies remain same-origin.
+| Ranked Selection Chances & What-If (`/student/chances`) | Interview Prep AI Assistant (`/student/assistant`) |
+|---|---|
+| ![Ranked Selection Chances](docs/screenshots/student-chances.png) | ![Interview Prep AI Assistant](docs/screenshots/student-assistant.png) |
+
+| Faculty & Placement Cell Dashboard (`/faculty`) |
+|---|
+| ![Faculty Dashboard](docs/screenshots/faculty-dashboard.png) |
 
 ---
 
-## Windows Local Setup (`venv` + Supabase, Recommended)
+## Windows Quick-Start (`venv` + Supabase, Recommended)
 
 ### Prerequisites
 - Python 3.11–3.13 (`python --version`)
@@ -44,7 +55,7 @@ All 16 PostgreSQL tables have **Row-Level Security (RLS) enabled** with zero pub
 
 ### 1. Configure Environment Variables
 ```powershell
-git clone <your-repo-url> placewise
+git clone https://github.com/PranesH-18-04/DAA-DBMS.git placewise
 cd placewise
 Copy-Item .env.example .env
 ```
@@ -107,10 +118,18 @@ docker compose --profile local-db up -d
 
 ---
 
-## Demo Accounts (`DEMO_MODE=true` Only)
-Seeded accounts authenticate **only** when `DEMO_MODE=true`:
-- **Faculty**: `faculty@placewise.edu` / `FacultyDemo123!` (also `tpo@placewise.edu`)
-- **Students**: `student01@placewise.edu` through `student30@placewise.edu` / `StudentDemo123!`
+## Demo Accounts (`DEMO_MODE=true` Local Only — Sample-Only Credentials)
+The following seeded accounts and passwords are **sample-only** and authenticate strictly when `DEMO_MODE=true` for local testing. **Set `DEMO_MODE=false` on any public deployment** (these sample logins are disabled automatically when `DEMO_MODE=false`):
+- **Faculty (Sample)**: `faculty@placewise.edu` / `FacultyDemo123!` (also `tpo@placewise.edu`)
+- **Students (Sample)**: `student01@placewise.edu` through `student30@placewise.edu` / `StudentDemo123!`
+
+---
+
+## Architecture & Entity-Relationship Diagram
+
+See the complete schema and column constraints in [`docs/ER_DIAGRAM.md`](docs/ER_DIAGRAM.md).
+
+All 16 PostgreSQL tables have **Row-Level Security (RLS) enabled** with zero public policies and **`REVOKE ALL`** from `anon` and `authenticated` roles; the backend connects exclusively over server-side credentials, and Next.js rewrites `/api/*` through `BACKEND_INTERNAL_URL` so `HttpOnly` JWT & double-submit CSRF cookies remain same-origin.
 
 ---
 
