@@ -1,0 +1,54 @@
+services:
+  local-db:
+    image: pgvector/pgvector:pg16
+    profiles: ["local-db"]
+    container_name: placewise-local-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-placewise}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-placewise}
+      POSTGRES_DB: ${POSTGRES_DB:-placewise}
+    ports:
+      - "5433:5432"
+    volumes:
+      - placewise_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-placewise} -d ${POSTGRES_DB:-placewise}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: placewise-backend
+    env_file:
+      - .env
+    environment:
+      PORT: 8000
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        BACKEND_INTERNAL_URL: http://backend:8000
+    container_name: placewise-frontend
+    environment:
+      BACKEND_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-PlaceWise}
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  placewise_pgdata:

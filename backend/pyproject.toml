@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q --strict-markers"
+markers = [
+    "integration: marks tests requiring a live PostgreSQL+pgvector database",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
