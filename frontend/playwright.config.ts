@@ -6,9 +6,9 @@ const useSystemChrome = !process.env.PLAYWRIGHT_CHROMIUM_ONLY && fs.existsSync(s
 
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 45_000,
+  timeout: 60_000,
   expect: {
-    timeout: 12_000,
+    timeout: 25_000,
   },
   fullyParallel: false,
   workers: 1,

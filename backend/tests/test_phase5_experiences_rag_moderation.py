@@ -466,10 +466,14 @@ def test_rag_prompt_injection_citation_postcheck_refusal_and_rate_limit(phase5_e
     assert 9999 not in rag_res["verified_citation_ids"]
     assert 1 in rag_res["verified_citation_ids"]
 
-    # 2. Direct citation verifier test
-    cleaned, verified_ids = verify_and_filter_citations("See [EXP-1] and [EXP-404]", {1, 2})
+    # 2. Direct citation verifier test (single & grouped LLM citations)
+    cleaned, verified_ids = verify_and_filter_citations(
+        "See [EXP-1] and [EXP-404] and [EXP-2, EXP-9999]", {1, 2}
+    )
     assert "[EXP-404]" not in cleaned
-    assert verified_ids == [1]
+    assert "[EXP-9999]" not in cleaned
+    assert "[EXP-1]" in cleaned and "[EXP-2]" in cleaned
+    assert verified_ids == [1, 2]
 
     # 3. Extractive fallback via API (no LLM key) + empty retrieval refusal + rate limit
     login = client.post(
@@ -581,6 +585,49 @@ def test_health_warns_on_embedding_model_mismatch(phase5_env, monkeypatch):
     assert resp["embedding_model_mismatch"] is True
     assert resp["embedding_warning"] is not None
     assert "reembed" in resp["embedding_warning"]
+
+
+def test_gemini_call_uses_header_auth_and_recovers_from_invalid_model_label(monkeypatch):
+    from app.services import rag_assistant
+
+    calls = []
+
+    class FakeResp:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self._payload = payload
+
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                import httpx
+                req = httpx.Request("POST", "https://example.test")
+                raise httpx.HTTPStatusError("err", request=req, response=httpx.Response(self.status_code, request=req))
+
+        def json(self):
+            return self._payload
+
+    def fake_post(url, *, headers=None, params=None, json=None, timeout=None):
+        calls.append({"url": url, "headers": headers or {}, "params": params})
+        return FakeResp(
+            200,
+            {"candidates": [{"content": {"parts": [{"text": "Round 2 covered SQL joins [EXP-1]."}]}}]},
+        )
+
+    monkeypatch.setattr(rag_assistant.httpx, "post", fake_post)
+    cfg = Settings(
+        _env_file=None,
+        LLM_PROVIDER="gemini",
+        LLM_API_KEY="AQ.fake_test_key_never_logged",
+        LLM_MODEL="Gemini API Key",  # Invalid label with spaces must be skipped safely
+    )
+    text, model_used, err = rag_assistant._call_llm(user_prompt="Hi", settings=cfg)
+    assert err is None
+    assert model_used == "gemini:gemini-flash-lite-latest"
+    assert "SQL joins [EXP-1]" in (text or "")
+    assert len(calls) == 1
+    assert calls[0]["params"] is None
+    assert calls[0]["headers"].get("x-goog-api-key") == "AQ.fake_test_key_never_logged"
+    assert "AQ.fake_test_key_never_logged" not in calls[0]["url"]
 
 
 def test_fastembed_offline_download_failure_falls_back_with_warning(monkeypatch):

@@ -17,6 +17,8 @@ type AssistantResponse = {
   }>;
   retrieved_experience_ids: number[];
   used_fallback: boolean;
+  llm_model_used?: string | null;
+  llm_error?: string | null;
   refused_no_data: boolean;
   embedding_warning: string | null;
 };
@@ -147,7 +149,11 @@ export default function StudentAssistantPage() {
                 Assistant Response
               </div>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-light-surface-container-low dark:bg-dark-surface-container-high">
-                {result.used_fallback ? "Extractive Cited Fallback (No LLM Key)" : "LLM Grounded"}
+                {result.used_fallback
+                  ? result.llm_error
+                    ? `Extractive Cited Fallback (${result.llm_error})`
+                    : "Extractive Cited Fallback (No LLM Key)"
+                  : `LLM Grounded · ${result.llm_model_used || "Gemini"}`}
               </span>
             </div>
 
